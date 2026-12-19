@@ -1,0 +1,19 @@
+{
+  "calendar_id": "nse-capital-market-2024-2026",
+  "segment": "NSE Capital Market",
+  "coverage_years": [2024, 2025, 2026],
+  "closed_dates": [
+    "2024-01-26", "2024-03-08", "2024-03-25", "2024-03-29", "2024-04-11", "2024-04-17", "2024-05-01", "2024-06-17", "2024-07-17", "2024-08-15", "2024-10-02", "2024-11-15", "2024-12-25",
+    "2025-02-26", "2025-03-14", "2025-03-31", "2025-04-10", "2025-04-14", "2025-04-18", "2025-05-01", "2025-08-15", "2025-08-27", "2025-10-02", "2025-10-22", "2025-11-05", "2025-12-25",
+    "2026-01-15", "2026-01-26", "2026-03-03", "2026-03-26", "2026-03-31", "2026-04-03", "2026-04-14", "2026-05-01", "2026-05-28", "2026-06-26", "2026-09-14", "2026-10-02", "2026-10-20", "2026-11-10", "2026-11-24", "2026-12-25"
+  ],
+  "special_sessions": ["2024-11-01", "2025-10-21", "2026-11-08"],
+  "half_days": [],
+  "sources": {
+    "2024": "https://archives.nseindia.com/content/circulars/CMTR59722.pdf",
+    "2025": "https://nsearchives.nseindia.com/content/circulars/CMTR65587.pdf",
+    "2026": "https://archives.nseindia.com/content/circulars/CMTR71775.pdf",
+    "2026_addendum": "https://archives.nseindia.com/content/circulars/CMTR72260.pdf"
+  },
+  "notes": "Capital Market segment. Special Muhurat sessions count as sessions for daily-file validation. Confirm exchange notices and supply an updated calendar for any later year or additional exceptional session."
+}
