@@ -1,0 +1,5 @@
+[
+  {"trade_id": 0, "aggressor_order_id": 4, "passive_order_id": 1, "price": 100, "quantity": 3, "aggressor_trader_id": 40, "passive_trader_id": 10},
+  {"trade_id": 1, "aggressor_order_id": 4, "passive_order_id": 2, "price": 100, "quantity": 4, "aggressor_trader_id": 40, "passive_trader_id": 20},
+  {"trade_id": 2, "aggressor_order_id": 4, "passive_order_id": 3, "price": 101, "quantity": 2, "aggressor_trader_id": 40, "passive_trader_id": 30}
+]
