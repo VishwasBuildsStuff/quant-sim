@@ -10,9 +10,43 @@
 
 # Python cache
 __pycache__/
+**/__pycache__/
 *.pyc
 *.pyo
 *.pyd
+
+# Local configuration and credentials
+.env
+.env.*
+!.env.example
+.claude/
+.mcp.json
+.venv/
+node_modules/
+dist/
+build/
+.pytest_cache/
+
+# Generated/private trading data and runtime state
+*.db
+*.sqlite
+*.sqlite3
+*.parquet
+*.joblib
+*.pth
+*.onnx
+**/users.json
+**/trade_log_*.json
+**/backtest_*.json
+**/output/
+hft-ml/data/
+hft-strategies/data/
+*.log
+stochastic_processes.png
+market_regimes.png
+historical_scenarios.png
+complete_simulation.png
+flash_crash_analysis.png
 
 # IDE / OS junk
 .DS_Store

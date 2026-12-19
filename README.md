@@ -1,16 +1,20 @@
-# Institutional-Grade HFT Simulation Platform
+# EXCHEQUER
+
+Local-first quantitative research and market simulation platform.
+
+**Project overview:** [README_PROJECT.md](README_PROJECT.md) · **Technical guide:** [README_TECHNICAL.md](README_TECHNICAL.md)
 
 [![Rust](https://img.shields.io/badge/rust-1.75+-blue.svg)](https://www.rust-lang.org/)
 [![Python](https://img.shields.io/badge/python-3.10+-green.svg)](https://www.python.org/)
 [![License](https://img.shields.io/badge/license-MIT-orange.svg)](LICENSE)
 
-A comprehensive High-Frequency Trading simulation platform designed to model heterogeneous market participants across global asset classes and demonstrate performance divergence during market stress events.
+EXCHEQUER is being developed around a local NSE research workflow. This repository also contains market simulations, trading-agent examples, a Rust matching engine, and an older monitoring dashboard; these components have different levels of integration and verification.
 
 ---
 
 ## 🎯 Key Features
 
-### ✅ **Completed Components**
+### **Implemented Components (Not Independently Validated)**
 
 | Component | Technology | Description |
 |-----------|-----------|-------------|
@@ -20,12 +24,12 @@ A comprehensive High-Frequency Trading simulation platform designed to model het
 | **Risk Management** | Python | Pre/post-trade checks, VaR, circuit breakers |
 | **Regulatory Compliance** | Python | Spoofing, wash trading, front-running detection |
 | **Analytics Engine** | Python | 30+ performance metrics, attribution analysis |
-| **Bloomberg Terminal Dashboard** | FastAPI + Web | Professional real-time trading dashboard |
+| **EXCHEQUER Research Terminal** | FastAPI + Web | Local research and simulation dashboard |
 
-### 📊 Performance Targets
+### 📊 Design Targets (Not Yet Independently Benchmarked)
 
-- **Order Matching**: <1μs latency
-- **System Throughput**: ≥100,000 orders/second
+- **Order Matching**: <1μs target; benchmark not published
+- **System Throughput**: ≥100,000 orders/second target; benchmark not published
 - **HFT Agent Latency**: ~1μs (simulated)
 - **Retail Agent Latency**: ~100ms (simulated)
 
@@ -71,7 +75,6 @@ quant_project/
 │   ├── public/
 │   │   └── index.html          # Professional terminal UI
 │   ├── requirements.txt        # Python dependencies
-│   ├── start_dashboard.bat     # Windows startup script
 │   ├── README.md               # Dashboard quick start
 │   └── DASHBOARD_GUIDE.md      # Complete user guide
 │
@@ -83,67 +86,38 @@ quant_project/
 
 ---
 
-## 🚀 Quick Start
+## 📥 Download & Install
 
-### 1. Build Rust Matching Engine
+See **[DOWNLOAD.md](DOWNLOAD.md)** for the complete step-by-step guide.
 
-```bash
-cd hft-matching-engine
-cargo build --release
-cargo run --release
+Quick summary:
+
+```powershell
+# 1. Clone or download ZIP from GitHub
+git clone https://github.com/YOUR_USERNAME/quant_project.git
+cd quant_project
+
+# 2. Run the portable setup script
+powershell -ExecutionPolicy Bypass -File setup.ps1
+
+# 3. Restart PowerShell, then type:
+market
 ```
 
-### 2. Run Python Simulation
+Setup registers the `market` PowerShell command and does not install the full ML stack by default. See `DOWNLOAD.md` for details.
 
-```bash
-cd hft-simulation
-pip install -r requirements.txt
-python examples/demo_simulation.py
+### Run the market simulation demo
+
+From the project root in PowerShell:
+
+```powershell
+py -m venv .venv
+.\.venv\Scripts\Activate.ps1
+python -m pip install -r hft-simulation\requirements-demo.txt
+python hft-simulation\examples\demo_simulation.py
 ```
 
-### 3. Launch Bloomberg Terminal Dashboard ⭐
-
-```bash
-cd hft-dashboard
-pip install -r requirements.txt
-python dashboard_server.py
-```
-
-Then open your browser to **http://localhost:8000**
-
-**Keyboard Shortcuts:**
-- `1` - Overview (portfolio, indices, charts)
-- `2` - Live Prices (10 NSE stocks)
-- `3` - Order Book (Level 2 depth)
-- `4` - Agents (5 trading agents)
-- `5` - Trades (real-time blotter)
-- `6` - Risk (VaR, regime, volatility)
-- `R` - Refresh data
-- `F` - Toggle fullscreen
-
-See [hft-dashboard/README.md](hft-dashboard/README.md) for details.
-
-### 4. Create Trading Agents
-
-```python
-from hft_strategies import RetailTraderAgent, HFTMarketMakerAgent
-
-# Retail trader with behavioral biases
-retail = RetailTraderAgent(
-    agent_id="retail_001",
-    initial_capital=100_000.0,
-    loss_aversion_coefficient=2.0
-)
-
-# HFT Market Maker
-mm = HFTMarketMakerAgent(
-    agent_id="hft_mm_001",
-    initial_capital=10_000_000.0,
-    target_spread=0.02
-)
-```
-
-See [QUICK_START.md](docs/QUICK_START.md) for detailed examples.
+The demo uses simulated prices and writes its charts to the current directory. The separate `market` launcher is optional; run `powershell -ExecutionPolicy Bypass -File setup.ps1` to register it.
 
 ---
 
@@ -298,6 +272,7 @@ output = engine.simulate_with_scenario("flash_crash_2010", n_steps=500)
 
 | Document | Description |
 |----------|-------------|
+| [DOWNLOAD.md](DOWNLOAD.md) | Download and install guide |
 | [ARCHITECTURE.md](docs/ARCHITECTURE.md) | System design and architecture |
 | [PROJECT_DOCUMENTATION.md](docs/PROJECT_DOCUMENTATION.md) | Complete platform documentation |
 | [QUICK_START.md](docs/QUICK_START.md) | Quick start guide with examples |
@@ -354,7 +329,7 @@ MIT License - See LICENSE file for details
 
 ## ⚠️ Disclaimer
 
-This is a **simulation platform** designed for educational and research purposes. It is NOT intended for live trading. All market data, order flow, and trading activity are simulated.
+This project is for educational and research use, not production trading. The core market simulator generates synthetic data; optional data-feed and execution modules have separate behavior and must be reviewed before use. Backtest outputs do not predict live results.
 
 ---
 

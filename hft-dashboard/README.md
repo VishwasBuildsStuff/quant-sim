@@ -1,6 +1,6 @@
-# 🚀 HFT Bloomberg Terminal Dashboard
+# EXCHEQUER Research Terminal
 
-Professional-grade trading dashboard modeled after the Bloomberg Terminal for real-time monitoring of your HFT simulation platform.
+Local research dashboard for monitoring market data, simulations, and portfolio risk.
 
 ![Version](https://img.shields.io/badge/version-1.0.0-blue)
 ![Status](https://img.shields.io/badge/status-production%20ready-green)
@@ -39,11 +39,12 @@ Professional-grade trading dashboard modeled after the Bloomberg Terminal for re
 
 ## 🚀 Quick Start
 
-### Windows (One-Click Start)
+### Windows
 
 ```bash
 cd V:\quant_project\hft-dashboard
-start_dashboard.bat
+python -m pip install -r requirements.txt
+python dashboard_server.py
 ```
 
 ### Manual Start
@@ -57,6 +58,10 @@ python dashboard_server.py
 ### Access Dashboard
 
 Open browser → **http://localhost:8000**
+
+The primary `market` command opens the text-mode terminal interface in Windows Terminal. This browser dashboard is optional and can be started separately with `market web`. The web account feature is a local single-computer convenience flow, not a hosted identity service.
+
+The dashboard navigation includes **About** and **History**. The history page summarizes dates present in the repository history and project milestones; it is not a complete event log.
 
 ---
 
