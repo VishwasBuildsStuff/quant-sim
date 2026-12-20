@@ -10,6 +10,7 @@ from pathlib import Path
 from typing import Any
 
 import pandas as pd
+from research_platform.strategies import generate_signals
 
 
 REQUIRED = {"timestamp", "open", "high", "low", "close", "volume"}
@@ -66,45 +67,6 @@ def load_candles(path: str | Path) -> tuple[pd.DataFrame, dict[str, Any]]:
                    "large_time_gap_starts_utc": gaps, "timestamp_timezone": "normalized to UTC"}, **recorded}
 
 
-def _signals(df: pd.DataFrame, name: str, params: dict[str, Any]) -> list[int]:
-    close = df.close
-    out = [0] * len(df)
-    if name == "buy-and-hold":
-        # Buy after the first completed candle and hold through the final candle.
-        # This uses the same next-bar execution and cost model as the strategies.
-        out = [1] * len(df)
-    elif name == "ma-crossover":
-        fast, slow = int(params.get("fast", 20)), int(params.get("slow", 50))
-        if fast < 1 or slow <= fast:
-            raise ValueError("MA crossover requires 1 <= fast < slow")
-        f, s = close.rolling(fast, min_periods=fast).mean(), close.rolling(slow, min_periods=slow).mean()
-        out = [1 if pd.notna(fv) and pd.notna(sv) and fv > sv else 0 for fv, sv in zip(f, s)]
-    elif name == "mean-reversion":
-        window, deviations = int(params.get("window", 20)), float(params.get("deviations", 2.0))
-        if window < 2 or deviations <= 0:
-            raise ValueError("Mean reversion requires window >= 2 and deviations > 0")
-        mean, std = close.rolling(window, min_periods=window).mean(), close.rolling(window, min_periods=window).std(ddof=0)
-        # Long-only baseline: buy below lower band, hold until close reaches rolling mean.
-        held = 0
-        for i, (p, m, sd) in enumerate(zip(close, mean, std)):
-            if pd.isna(m) or pd.isna(sd):
-                continue
-            if held == 0 and p <= m - deviations * sd:
-                held = 1
-            elif held == 1 and p >= m:
-                held = 0
-            out[i] = held
-    elif name == "tsmom":
-        lookback = int(params.get("lookback", 20))
-        if lookback < 1:
-            raise ValueError("TSMOM lookback must be positive")
-        momentum = close.pct_change(lookback)
-        out = [1 if pd.notna(v) and v > 0 else (-1 if pd.notna(v) and v < 0 else 0) for v in momentum]
-    else:
-        raise ValueError(f"Unknown candle strategy: {name}")
-    return out
-
-
 def backtest(df: pd.DataFrame, strategy: str, params: dict[str, Any], *, symbol: str,
              initial_cash: float = 100_000, fee_bps: float = 10, slippage_bps: float = 5,
              source: dict[str, Any] | None = None, run_kind: str = "candle_backtest",
@@ -112,7 +74,8 @@ def backtest(df: pd.DataFrame, strategy: str, params: dict[str, Any], *, symbol:
              corporate_actions: dict[str, Any] | None = None) -> dict[str, Any]:
     if initial_cash <= 0 or fee_bps < 0 or slippage_bps < 0:
         raise ValueError("Capital must be positive and fees/slippage cannot be negative")
-    positions = _signals(df, strategy, params)
+    positions, strategy_info = generate_signals(df, strategy, params)
+    strategy_definition = {key: value for key, value in strategy_info.items() if key != "path"}
     cash, shares = float(initial_cash), 0.0
     pending: int | None = None
     trades: list[dict[str, Any]] = []
@@ -168,12 +131,13 @@ def backtest(df: pd.DataFrame, strategy: str, params: dict[str, Any], *, symbol:
         max_dd = min(max_dd, dd)
     final = equity[-1]["equity"]
     return {"schema_version": 1, "kind": run_kind, "symbol": symbol.upper(), "strategy": strategy,
-            "parameters": params, "data_source": source or {"kind": "unspecified"},
+            "parameters": params, "strategy_definition": strategy_definition,
+            "data_source": source or {"kind": "unspecified"},
             "data_validation": data_validation,
             "corporate_actions": corporate_actions or {"method": "none", "status": "raw_prices_unadjusted"},
             "assumptions": {"signal_on_completed_close": True, "fill_at_next_candle_open": True,
-                            "sizing": "all available equity; integer shares", "shorting": strategy == "tsmom",
-                            "short_margin_model": "not modeled; research ledger only" if strategy == "tsmom" else "not applicable",
+                            "sizing": "all available equity; integer shares", "shorting": any(value < 0 for value in positions),
+                            "short_margin_model": "not modeled; research ledger only" if any(value < 0 for value in positions) else "not applicable",
                             "end_of_data": "force liquidate at final close", "quote_feed_used": False},
             "costs": {"fee_bps_per_side": fee_bps, "slippage_bps_per_side": slippage_bps},
             "metrics": {"initial_equity": initial_cash, "final_equity": round(final, 8),
@@ -231,7 +195,9 @@ def write_report(record: dict[str, Any], out_dir: str | Path, *,
                        for result in record.get("results", [])]
     table = "<table><thead><tr><th>Timestamp</th><th>Side</th><th>Qty</th><th>Price</th><th>Fee</th></tr></thead><tbody>" + rows + "</tbody></table>"
     doc = "<!doctype html><meta charset='utf-8'><title>Research report " + run_id + "</title><style>body{font:15px system-ui;max-width:1100px;margin:40px auto;padding:0 20px;color:#17202a}pre{white-space:pre-wrap;background:#f4f6f7;padding:16px}table{border-collapse:collapse;width:100%}td,th{padding:8px;border-bottom:1px solid #ddd;text-align:left}</style>"
-    doc += f"<h1>{html.escape(record.get('strategy', ' / '.join(record.get('strategies', [])) or 'Research run'))} — {html.escape(record.get('symbol',''))}</h1><p>Run {run_id}</p><p>Experiment SHA-256: {identity['experiment_id']}</p><h2>Data integrity review</h2><pre>{html.escape(json.dumps(record.get('data_validation'),indent=2))}</pre><h2>Corporate-action adjustment</h2><pre>{html.escape(json.dumps(record.get('corporate_actions'),indent=2))}</pre><h2>Metrics and replay results</h2><pre>{html.escape(json.dumps(metric_data,indent=2))}</pre><h2>Data provenance</h2><pre>{html.escape(json.dumps(record.get('data_source',{}),indent=2))}</pre><h2>Assumptions and costs</h2><pre>{html.escape(json.dumps({'assumptions':record.get('assumptions',{}),'costs':record.get('costs',{})},indent=2))}</pre><h2>Trades and fills</h2>{trade_note}{table}<h2>Equity curve</h2>{chart}"
+    strategy_definition = json.dumps(record.get("strategy_definition", {}), indent=2, ensure_ascii=False)
+    strategy_name = (record.get("strategy_definition") or {}).get("name") or record.get("strategy", "Research run")
+    doc += f"<h1>{html.escape(strategy_name)} — {html.escape(record.get('symbol',''))}</h1><p>Run {run_id}</p><p>Experiment SHA-256: {identity['experiment_id']}</p><h2>Strategy definition and source hash</h2><pre>{html.escape(strategy_definition)}</pre><h2>Data integrity review</h2><pre>{html.escape(json.dumps(record.get('data_validation'),indent=2))}</pre><h2>Corporate-action adjustment</h2><pre>{html.escape(json.dumps(record.get('corporate_actions'),indent=2))}</pre><h2>Metrics and replay results</h2><pre>{html.escape(json.dumps(metric_data,indent=2))}</pre><h2>Data provenance</h2><pre>{html.escape(json.dumps(record.get('data_source',{}),indent=2))}</pre><h2>Assumptions and costs</h2><pre>{html.escape(json.dumps({'assumptions':record.get('assumptions',{}),'costs':record.get('costs',{})},indent=2))}</pre><h2>Trades and fills</h2>{trade_note}{table}<h2>Equity curve</h2>{chart}"
     html_path.write_text(doc, encoding="utf-8")
     if registry_path is not None:
         append_experiment(identity, json_path, registry_path)

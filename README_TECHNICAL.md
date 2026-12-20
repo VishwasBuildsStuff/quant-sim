@@ -33,6 +33,9 @@ python .\hft-strategies\research_cli.py history RELIANCE --months 3 --out .\data
 python .\hft-strategies\research_cli.py validate .\data\RELIANCE.csv --symbol RELIANCE
 python .\hft-strategies\research_cli.py backtest .\data\RELIANCE.csv --symbol RELIANCE --strategy tsmom --params '{"lookback":20}'
 python .\hft-strategies\research_cli.py compare .\data\RELIANCE.csv --symbol RELIANCE --split-date 2026-10-01
+python .\hft-strategies\research_cli.py strategy list
+python .\hft-strategies\research_cli.py strategy template --out .\my_momentum.py
+python .\hft-strategies\research_cli.py strategy import .\my_momentum.py
 python .\hft-strategies\research_cli.py registry list
 python .\hft-strategies\research_cli.py registry verify
 ~~~
@@ -44,6 +47,14 @@ Validation prints a dataset SHA-256 and a review-context SHA-256. If findings re
 Signals use completed candles and execute at the next candle open. Reported costs include configured fees and slippage. A comparison with --split-date evaluates observations on or before the date as in-sample and later observations as out-of-sample, with each period starting from fresh capital. This basic chronological check does not prevent all research bias.
 
 Reports are written as JSON and HTML under research_runs/. The same directory stores registry.sqlite3 unless a custom output or registry path is supplied. Registry verification checks the local hash chain and available referenced files. It is a local integrity aid, not an externally anchored audit service.
+
+## Custom strategies
+
+In the terminal Research screen, select a dataset and press B at the validation screen. Press I to import a trusted Python file or N to create a rule strategy from a built-in indicator and entry/exit comparisons. Python strategies must define generate_positions(candles, params) and return one integer signal (-1, 0, or 1) per input candle. They execute locally as Python code. Imported files and rule definitions are kept under hft-strategies/custom_strategies/.
+
+The command line supports strategy list, strategy template --out PATH, strategy import PATH, and strategy validate ID. A run records the strategy kind, identifier, and source or rule-definition SHA-256 in its report and experiment manifest. Custom strategies use the same data review gate, next-candle-open execution, fees, and slippage as built-ins.
+
+The rule builder supports SMA, EMA, RSI, momentum percent change, and Bollinger percent position. It creates long/flat rules by comparing the chosen indicator with a numeric entry threshold and a numeric exit threshold. Bollinger percent position is 0 at the lower band and 1 at the upper band. The rule builder does not evaluate free-form Python expressions.
 
 ## Matching engine checks
 

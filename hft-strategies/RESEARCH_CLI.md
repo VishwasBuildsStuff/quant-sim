@@ -18,9 +18,28 @@ python .\hft-strategies\research_cli.py paper-replay .\data\RELIANCE.csv --symbo
 python .\hft-strategies\research_cli.py orderbook-replay .\data\depth.csv --symbol RELIANCE --provenance unknown
 python .\hft-strategies\research_cli.py registry list
 python .\hft-strategies\research_cli.py registry verify
+python .\hft-strategies\research_cli.py strategy list
+python .\hft-strategies\research_cli.py strategy template --out .\my_strategy.py
+python .\hft-strategies\research_cli.py strategy import .\my_strategy.py
+python .\hft-strategies\research_cli.py strategy validate custom-python-my-strategy
 ~~~
 
 The market research terminal screen provides a guided route through local dataset selection and validation.
+
+## Add your own strategy
+
+On the terminal's strategy selection screen, press I and enter the path to a Python file to import it. Press N to create and save a rule strategy using one built-in indicator and entry/exit comparisons. Imported Python files execute on the local computer, so import only trusted code.
+
+Start a Python strategy from the generated template. It must define generate_positions(candles, params) and return one integer signal per row. Signals are -1, 0, or 1, meaning short, flat, or long. For example:
+
+~~~python
+def generate_positions(candles, params):
+    lookback = int(params.get("lookback", 20))
+    momentum = candles["close"].pct_change(lookback).fillna(0)
+    return [1 if value > 0 else 0 for value in momentum]
+~~~
+
+Python strategies are copied under hft-strategies/custom_strategies/python/. Rule definitions are saved under hft-strategies/custom_strategies/rules/. Backtests use the same completed-candle signals, next-candle-open fills, costs, validation approval, reports, and registry as built-in strategies. Each result records the strategy source or definition hash.
 
 ## Validation and review
 

@@ -9,7 +9,7 @@ EXCHEQUER is a local workspace for quantitative research and market simulation. 
 - Start the Windows text terminal with market after running setup.ps1.
 - Use market research or research_cli.py to select and validate local OHLCV data.
 - Review validation findings before running a strategy.
-- Backtest moving-average crossover, mean-reversion, or time-series momentum baselines.
+- Backtest built-in strategies, import a trusted Python strategy file, or build rules from supported indicators.
 - Compare results with buy-and-hold, optionally using a chronological split.
 - Review JSON and HTML reports and the local experiment registry.
 

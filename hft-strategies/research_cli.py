@@ -19,6 +19,8 @@ from research_platform.nse_mcp import (NSE_HISTORY_ENDPOINT, NSEMCP, NSEMCPError
                                        arguments_for, quote_freshness, select_tool)
 from research_platform.orderbook import run_orderbook
 from research_platform.registry import list_experiments, verify_registry
+from research_platform.strategies import (create_rule_strategy, import_python_strategy,
+                                          list_strategies, strategy_info, write_python_template)
 from research_platform.validation import validate_market_data
 
 
@@ -105,7 +107,8 @@ def main(argv=None):
     validate.add_argument("--calendar", help="Reviewed JSON session calendar override")
     validate.add_argument("--corporate-actions", help="CSV of split, bonus, and dividend actions")
     bt = sub.add_parser("backtest", help="Run a candle strategy using next-bar fills")
-    bt.add_argument("path"); bt.add_argument("--symbol", required=True); bt.add_argument("--strategy", choices=["ma-crossover", "mean-reversion", "tsmom"], required=True)
+    bt.add_argument("path"); bt.add_argument("--symbol", required=True); bt.add_argument("--strategy", required=True,
+                    help="Built-in strategy name or a strategy ID from the strategy list command")
     bt.add_argument("--params", default="{}"); bt.add_argument("--capital", type=float, default=100000); bt.add_argument("--fee-bps", type=float, default=10); bt.add_argument("--slippage-bps", type=float, default=5); bt.add_argument("--out-dir", default="research_runs")
     bt.add_argument("--registry", help="SQLite experiment ledger (default: <out-dir>/registry.sqlite3)")
     bt.add_argument("--calendar"); bt.add_argument("--corporate-actions")
@@ -117,7 +120,8 @@ def main(argv=None):
     comp.add_argument("--calendar"); comp.add_argument("--corporate-actions")
     comp.add_argument("--approve-data-hash"); comp.add_argument("--approve-validation-hash"); comp.add_argument("--approval-note")
     paper = sub.add_parser("paper-replay", help="Paper-replay a candle strategy over local historical data")
-    paper.add_argument("path"); paper.add_argument("--symbol", required=True); paper.add_argument("--strategy", choices=["ma-crossover", "mean-reversion", "tsmom"], required=True)
+    paper.add_argument("path"); paper.add_argument("--symbol", required=True); paper.add_argument("--strategy", required=True,
+                       help="Built-in strategy name or a registered custom strategy ID")
     paper.add_argument("--params", default="{}"); paper.add_argument("--capital", type=float, default=100000); paper.add_argument("--fee-bps", type=float, default=10); paper.add_argument("--slippage-bps", type=float, default=5); paper.add_argument("--out-dir", default="research_runs")
     paper.add_argument("--registry", help="SQLite experiment ledger (default: <out-dir>/registry.sqlite3)")
     paper.add_argument("--calendar"); paper.add_argument("--corporate-actions")
@@ -130,8 +134,40 @@ def main(argv=None):
     registry.add_argument("action", choices=["list", "verify"])
     registry.add_argument("--path", default="research_runs/registry.sqlite3")
     registry.add_argument("--limit", type=int, default=50)
+    strategy = sub.add_parser("strategy", help="List, import, validate, or create local strategies")
+    strategy_action = strategy.add_subparsers(dest="strategy_action", required=True)
+    strategy_action.add_parser("list", help="List built-in and custom strategies")
+    strategy_import = strategy_action.add_parser("import", help="Import a trusted local Python strategy file")
+    strategy_import.add_argument("path"); strategy_import.add_argument("--name")
+    strategy_validate = strategy_action.add_parser("validate", help="Check a registered Python strategy interface")
+    strategy_validate.add_argument("strategy_id")
+    strategy_template = strategy_action.add_parser("template", help="Write a Python strategy starter file")
+    strategy_template.add_argument("--out", required=True)
+    strategy_create = strategy_action.add_parser("create", help="Save a rule strategy from a JSON definition")
+    strategy_create.add_argument("--definition", required=True, help="JSON object with name, indicator, period, entry/exit operators and values")
     args = parser.parse_args(argv)
 
+    if args.command == "strategy":
+        if args.strategy_action == "list":
+            print(json.dumps(list_strategies(), indent=2))
+            return 0
+        if args.strategy_action == "import":
+            print(json.dumps(import_python_strategy(args.path, args.name), indent=2))
+            return 0
+        if args.strategy_action == "create":
+            definition = json.loads(args.definition)
+            print(json.dumps(create_rule_strategy(definition), indent=2))
+            return 0
+        if args.strategy_action == "template":
+            print(json.dumps({"saved_to": str(write_python_template(args.out))}, indent=2))
+            return 0
+        info = strategy_info(args.strategy_id)
+        if info["kind"] != "python":
+            parser.error("strategy validate currently checks imported Python strategy interfaces")
+        from research_platform.strategies import _load_plugin
+        _load_plugin(Path(info["path"]))
+        print(json.dumps({**info, "valid": True}, indent=2))
+        return 0
     if args.command == "registry":
         if args.action == "list":
             print(json.dumps(list_experiments(args.path, args.limit), indent=2))

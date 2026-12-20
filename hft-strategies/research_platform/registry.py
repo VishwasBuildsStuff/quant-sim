@@ -33,6 +33,7 @@ def experiment_manifest(record: dict[str, Any]) -> dict[str, Any]:
         params = {"strategies": record.get("strategies", [])}
     source_root = Path(__file__).parent.parent
     engine_files = [source_root / "research_platform" / "core.py",
+                    source_root / "research_platform" / "strategies.py",
                     source_root / "research_platform" / "orderbook.py",
                     source_root / "research_platform" / "validation.py",
                     source_root / "research_platform" / "corporate_actions.py",
@@ -50,6 +51,7 @@ def experiment_manifest(record: dict[str, Any]) -> dict[str, Any]:
         "experiment_kind": record.get("kind"),
         "symbol": str(record.get("symbol", "")).upper(),
         "strategy": record.get("strategy", record.get("strategies")),
+        "strategy_definition": record.get("strategy_definition"),
         "parameters": params,
         "data": {
             "kind": source.get("kind"),

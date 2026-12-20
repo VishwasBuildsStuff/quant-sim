@@ -15,6 +15,7 @@ HELP = """[brand]EXCHEQUER · QUANT RESEARCH TERMINAL[/]
 [heading]START[/]
   [positive]market[/]                  Open the interactive terminal from any directory
   [positive]market research[/]         Validate a local dataset and run a research workflow
+  Research screen: choose a built-in strategy, press I to import trusted Python, or N to build indicator rules
   [positive]market --help[/]           Show this guide
 
 [heading]SCREENS & ACCOUNT[/]
@@ -31,6 +32,11 @@ HELP = """[brand]EXCHEQUER · QUANT RESEARCH TERMINAL[/]
   The dashboard reads JSON/HTML reports from the project’s research_runs folder,
   pairs artifacts by run ID, shows recent metrics, and refreshes when files change.
   It is a local research view; it does not connect to a live market feed or route orders.
+
+[heading]CUSTOM STRATEGIES[/]
+  Python files define generate_positions(candles, params) and return one -1, 0, or 1 signal per candle.
+  Imported Python executes on this computer. Import only files you trust. Rule strategies use built-in indicators.
+  CLI: python .\\hft-strategies\\research_cli.py strategy --help
 
 [heading]FIRST-TIME SETUP[/]
   If PowerShell does not recognize [bold]market[/], run [bold].\\setup.ps1[/] from

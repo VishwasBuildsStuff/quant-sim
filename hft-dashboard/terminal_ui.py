@@ -53,9 +53,11 @@ class AppState:
     research_action: str = "compare"
     research_strategy: str = "tsmom"
     research_params: str = '{"lookback":20}'
+    strategy_menu: list[dict] = field(default_factory=list)
     research_output: str = ""
     research_success: bool = False
     research_return_mode: str = "research"
+    builder_fields: list[str] = field(default_factory=list)
 
     @property
     def selection_id(self) -> str | None:
@@ -519,18 +521,44 @@ def research_view(state: AppState, width: int):
         choices.add_column(width=4)
         choices.add_column(width=22)
         choices.add_column(ratio=1)
-        for number, strategy, params, detail in (
-            ("1", "ma-crossover", "{}", "Moving average crossover"),
-            ("2", "mean-reversion", "{}", "Mean reversion"),
-            ("3", "tsmom", '{"lookback":20}', "Time-series momentum"),
-        ):
+        for number, strategy, detail in (("1", "ma-crossover", "Moving average crossover"),
+                                         ("2", "mean-reversion", "Mean reversion"),
+                                         ("3", "tsmom", "Time-series momentum")):
             marker = "▸" if state.research_strategy == strategy else " "
             choices.add_row(Text(marker, style="brass.bold"), Text(f"[{number}] {strategy}"), detail)
+        for number, info in enumerate(state.strategy_menu, 4):
+            strategy = info["id"]
+            marker = "▸" if state.research_strategy == strategy else " "
+            choices.add_row(Text(marker, style="brass.bold"), Text(f"[{number}] {info['name']}"),
+                            f"User {info['kind']} · {info.get('sha256', '')[:12]}")
         body = Group(Text(f"Dataset: {state.dataset_path}", style="text_secondary"),
                      Text(f"Symbol: {state.research_symbol}   Parameters: {state.research_params}", style="text_primary"),
                      choices,
-                     Text("Press 1–3 to choose a strategy; Enter runs the backtest.", style="text_muted"))
+                     Text("1–3 built in · number selects custom · I imports trusted Python · N builds rules · Enter runs · Esc back",
+                          style="text_muted"))
         return frame("BACKTEST CONFIGURATION", body)
+    if state.mode == "strategy_import_path":
+        body = Group(Text("Enter the path to a trusted Python strategy file:", style="label"),
+                     Text(state.fields[0] if state.fields else "", style="focus"),
+                     Text("The file executes on this computer. Import code only from a source you trust.", style="warning"),
+                     Text("The file must define generate_positions(candles, params). Enter imports · Esc cancels.",
+                          style="text_muted"))
+        return Align.center(frame("IMPORT PYTHON STRATEGY", body, focused=True), width=min(94, width - 4))
+    if state.mode == "strategy_builder":
+        prompts = ["Strategy name", "Indicator (sma, ema, rsi, momentum, bollinger-percent)",
+                   "Period (2–1000)", "Entry operator (>, >=, <, <=)", "Entry value",
+                   "Exit operator (>, >=, <, <=)", "Exit value"]
+        index = min(state.focus, len(prompts) - 1)
+        rows = Table.grid(padding=(0, 1))
+        rows.add_row("Name", state.builder_fields[0] or "—")
+        rows.add_row("Indicator", f"{state.builder_fields[1]} · period {state.builder_fields[2]}")
+        rows.add_row("Enter long when", f"indicator {state.builder_fields[3]} {state.builder_fields[4]}")
+        rows.add_row("Exit when", f"indicator {state.builder_fields[5]} {state.builder_fields[6]}")
+        body = Group(rows, Text(prompts[index], style="label"),
+                     Text(state.builder_fields[index], style="focus"),
+                     Text("Enter accepts this field · Backspace edits · Esc cancels", style="text_muted"),
+                     Text("Rules use completed candles and are filled at the next candle open.", style="text_secondary"))
+        return Align.center(frame("RULE STRATEGY BUILDER", body, focused=True), width=min(94, width - 4))
     if state.mode == "research_symbol_input":
         body = Group(Text(f"Selected dataset: {state.dataset_path}", style="text_secondary"),
                      Text("Enter the market symbol for validation:", style="label"),
@@ -745,7 +773,108 @@ def begin_research(state: AppState) -> None:
     state.status_until = 0.0
 
 
+def refresh_strategy_menu(state: AppState) -> None:
+    code, output = _run_research_cli(["strategy", "list"])
+    if code:
+        state.strategy_menu = []
+        notify(state, output, "negative", 8)
+        return
+    try:
+        state.strategy_menu = [item for item in json.loads(output)
+                               if item.get("kind") in {"python", "rules"}]
+    except (json.JSONDecodeError, TypeError):
+        state.strategy_menu = []
+        notify(state, "Could not read the custom strategy registry.", "negative", 8)
+
+
+def import_strategy_from_terminal(state: AppState) -> None:
+    path = state.fields[0].strip() if state.fields else ""
+    if not path:
+        notify(state, "Enter a Python file path.", "negative", 6)
+        return
+    code, output = _run_research_cli(["strategy", "import", path])
+    if code:
+        notify(state, output, "negative", 10)
+        return
+    try:
+        result = json.loads(output)
+        state.research_strategy = result["id"]
+        state.research_params = "{}"
+    except (json.JSONDecodeError, KeyError, TypeError):
+        notify(state, output, "negative", 8)
+        return
+    state.fields.clear()
+    refresh_strategy_menu(state)
+    state.mode = "research_strategy"
+    notify(state, f"Imported trusted strategy · {result['name']}", "positive", 6)
+
+
+def save_rule_strategy_from_terminal(state: AppState) -> None:
+    values = state.builder_fields
+    definition = {"name": values[0].strip(), "indicator": values[1].strip().lower(),
+                  "period": values[2].strip(), "entry_operator": values[3].strip(),
+                  "entry_value": values[4].strip(), "exit_operator": values[5].strip(),
+                  "exit_value": values[6].strip()}
+    code, output = _run_research_cli(["strategy", "create", "--definition",
+                                      json.dumps(definition, separators=(",", ":"))])
+    if code:
+        notify(state, output, "negative", 10)
+        return
+    try:
+        result = json.loads(output)
+        state.research_strategy = result["id"]
+        state.research_params = "{}"
+    except (json.JSONDecodeError, KeyError, TypeError):
+        notify(state, output, "negative", 8)
+        return
+    state.builder_fields.clear()
+    refresh_strategy_menu(state)
+    state.mode = "research_strategy"
+    notify(state, f"Saved rule strategy · {result['name']}", "positive", 6)
+
+
 def handle_key(state: AppState, key: str, accounts: AccountStore) -> None:
+    if state.mode == "strategy_import_path":
+        if key == "ESC":
+            state.fields.clear()
+            state.mode = "research_strategy"
+            return
+        if key == "ENTER":
+            import_strategy_from_terminal(state)
+            return
+        if key == "BACKSPACE" and state.fields:
+            state.fields[0] = state.fields[0][:-1]
+            return
+        if key == "CTRL_C":
+            state.running = False
+            return
+        if len(key) == 1 and key.isprintable() and state.fields and len(state.fields[0]) < 512:
+            state.fields[0] += key
+        return
+    if state.mode == "strategy_builder":
+        if key == "ESC":
+            state.builder_fields.clear()
+            state.mode = "research_strategy"
+            return
+        if key == "ENTER":
+            if not state.builder_fields[state.focus].strip():
+                notify(state, "This field cannot be empty.", "negative", 5)
+                return
+            if state.focus < len(state.builder_fields) - 1:
+                state.focus += 1
+            else:
+                save_rule_strategy_from_terminal(state)
+            return
+        if key == "BACKSPACE":
+            state.builder_fields[state.focus] = state.builder_fields[state.focus][:-1]
+            return
+        if key == "CTRL_C":
+            state.running = False
+            return
+        current = state.builder_fields[state.focus]
+        if len(key) == 1 and key.isprintable() and len(current) < 80:
+            state.builder_fields[state.focus] += key
+        return
     if state.mode in {"research_note", "research_symbol_input"}:
         if key == "ESC":
             state.fields.clear()
@@ -806,6 +935,7 @@ def handle_key(state: AppState, key: str, accounts: AccountStore) -> None:
             state.research_action = "backtest"
             state.research_strategy = "tsmom"
             state.research_params = '{"lookback":20}'
+            refresh_strategy_menu(state)
             state.mode = "research_strategy"
         elif key == "C":
             state.research_action = "compare"
@@ -823,8 +953,23 @@ def handle_key(state: AppState, key: str, accounts: AccountStore) -> None:
             return
         choices = {"1": ("ma-crossover", "{}"), "2": ("mean-reversion", "{}"),
                    "3": ("tsmom", '{"lookback":20}')}
+        choices.update({str(index): (item["id"], "{}")
+                        for index, item in enumerate(state.strategy_menu, 4) if index < 10})
         if key == "ESC":
             state.mode = "research_review"
+        elif key in {"UP", "DOWN"}:
+            all_ids = ["ma-crossover", "mean-reversion", "tsmom"] + [item["id"] for item in state.strategy_menu]
+            current = all_ids.index(state.research_strategy) if state.research_strategy in all_ids else 0
+            offset = -1 if key == "UP" else 1
+            state.research_strategy = all_ids[(current + offset) % len(all_ids)]
+            state.research_params = '{"lookback":20}' if state.research_strategy == "tsmom" else "{}"
+        elif key.upper() == "I":
+            state.fields = [""]
+            state.mode = "strategy_import_path"
+        elif key.upper() == "N":
+            state.focus = 0
+            state.builder_fields = ["", "sma", "14", "<", "30", ">=", "50"]
+            state.mode = "strategy_builder"
         elif key in choices:
             state.research_strategy, state.research_params = choices[key]
         elif key == "ENTER":

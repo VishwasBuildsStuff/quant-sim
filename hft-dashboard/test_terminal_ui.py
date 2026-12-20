@@ -8,6 +8,7 @@ import time
 import unittest
 from datetime import datetime
 from pathlib import Path
+from unittest.mock import patch
 
 from rich.console import Console
 
@@ -75,6 +76,7 @@ class TerminalAuthTests(unittest.TestCase):
         self.assertEqual(state.fields[0], "qQ")
         self.assertTrue(state.running)
 
+
     def test_form_limits_and_rejects_control_input(self):
         state = AppState(mode="register", fields=["", "", ""])
         for _ in range(40):
@@ -131,6 +133,62 @@ class TerminalAuthTests(unittest.TestCase):
         self.assertIn("Logout", footer)
         self.assertNotIn("Register", footer)
         self.assertNotIn("Login", footer)
+
+
+class CustomStrategyTerminalTests(unittest.TestCase):
+    def test_strategy_menu_renders_import_and_builder_actions(self):
+        state = AppState(mode="research_strategy", dataset_path=Path("bars.csv"),
+                         research_symbol="TEST")
+        console = make_console(file=io.StringIO(), width=100, height=30,
+                               capabilities=TerminalCapabilities(None, "monochrome", True))
+        console.print(render(state, console))
+        text = console.file.getvalue()
+        self.assertIn("trusted Python", text)
+        self.assertIn("builds rules", text)
+
+    def test_strategy_import_can_be_cancelled(self):
+        state = AppState(mode="strategy_import_path", fields=["draft.py"])
+        handle_key(state, "ESC", AccountStore(Path(tempfile.gettempdir()) / "unused-accounts.json"))
+        self.assertEqual(state.mode, "research_strategy")
+        self.assertEqual(state.fields, [])
+
+    def test_strategy_import_error_keeps_prompt_open(self):
+        state = AppState(mode="strategy_import_path", fields=["missing.py"])
+        with patch("terminal_ui._run_research_cli", return_value=(2, "Choose an existing Python .py strategy file")):
+            handle_key(state, "ENTER", AccountStore(Path(tempfile.gettempdir()) / "unused-accounts.json"))
+        self.assertEqual(state.mode, "strategy_import_path")
+        self.assertIn("existing Python", state.status)
+
+    def test_strategy_import_success_selects_registered_plugin(self):
+        state = AppState(mode="strategy_import_path", fields=["C:\\mine\\strategy.py"])
+        responses = [(0, json.dumps({"id": "custom-python-strategy", "name": "strategy"})), (0, "[]")]
+        with patch("terminal_ui._run_research_cli", side_effect=responses):
+            handle_key(state, "ENTER", AccountStore(Path(tempfile.gettempdir()) / "unused-accounts.json"))
+        self.assertEqual(state.mode, "research_strategy")
+        self.assertEqual(state.research_strategy, "custom-python-strategy")
+
+    def test_builder_cancellation_returns_to_strategy_menu(self):
+        state = AppState(mode="strategy_builder", builder_fields=["my", "sma", "14", "<", "30", ">", "50"])
+        handle_key(state, "ESC", AccountStore(Path(tempfile.gettempdir()) / "unused-accounts.json"))
+        self.assertEqual(state.mode, "research_strategy")
+        self.assertEqual(state.builder_fields, [])
+
+    def test_builder_finishes_and_selects_saved_strategy(self):
+        state = AppState(mode="strategy_builder", builder_fields=["my-rsi", "rsi", "14", "<", "30", ">", "50"])
+        responses = [(0, json.dumps({"id": "custom-rules-my-rsi", "name": "my-rsi"})), (0, "[]")]
+        with patch("terminal_ui._run_research_cli", side_effect=responses):
+            for _ in range(7):
+                handle_key(state, "ENTER", AccountStore(Path(tempfile.gettempdir()) / "unused-accounts.json"))
+        self.assertEqual(state.mode, "research_strategy")
+        self.assertEqual(state.research_strategy, "custom-rules-my-rsi")
+        self.assertEqual(state.status_kind, "positive")
+
+    def test_arrow_keys_select_custom_strategy(self):
+        state = AppState(mode="research_strategy", strategy_menu=[{"id": "custom-rules-user", "name": "user", "kind": "rules"}])
+        handle_key(state, "DOWN", AccountStore(Path(tempfile.gettempdir()) / "unused-accounts.json"))
+        self.assertEqual(state.research_strategy, "custom-rules-user")
+        handle_key(state, "UP", AccountStore(Path(tempfile.gettempdir()) / "unused-accounts.json"))
+        self.assertEqual(state.research_strategy, "tsmom")
 
 
 class ArtifactTests(unittest.TestCase):

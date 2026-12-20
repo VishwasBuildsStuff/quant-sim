@@ -12,10 +12,10 @@ EXCHEQUER brings data checks, historical strategy simulations, comparisons, and 
 
 1. Fetch up to three months of NSE daily history per request or use a local CSV or Parquet OHLCV file.
 2. Validate columns, dates, duplicate rows, expected NSE sessions, price behavior, and volume. Findings can require a deliberate review before a run.
-3. Run moving-average crossover, mean-reversion, or time-series momentum candle baselines. Signals use completed candles and are filled at the next candle open. Fees and slippage are recorded.
+3. Run built-in candle baselines, import a trusted local Python strategy, or build long/flat rules with supported indicators. Signals use completed candles and are filled at the next candle open. Fees and slippage are recorded.
 4. Compare strategies with buy-and-hold. A chronological split can produce separate in-sample and out-of-sample reports.
 5. Save JSON and HTML reports and append experiment manifests to a local hash-linked SQLite registry.
-6. Open the local text terminal with market, then use its Research screen to choose a dataset and inspect the workflow. The dashboard shows local reports and status.
+6. Open the local text terminal with market, then use its Research screen to choose a dataset and strategy. The dashboard shows local reports and status.
 
 Corporate-action adjustment is available through an explicit CSV file for split, bonus, and dividend events. It adjusts a copy of the input in memory and records the inputs used.
 

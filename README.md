@@ -71,6 +71,8 @@ market
 
 Use the interactive Research screen, or call the research CLI directly:
 
+To test your own idea, open the terminal Research screen and press I to import a trusted Python strategy or N to build entry and exit rules from a supported indicator. Run strategy template --out .\my_strategy.py to generate a Python starter file. See the [custom strategy guide](hft-strategies/RESEARCH_CLI.md#add-your-own-strategy) for the signal contract.
+
 ~~~powershell
 python .\hft-strategies\research_cli.py --help
 python .\hft-strategies\research_cli.py history RELIANCE --months 3 --out .\data\RELIANCE.csv
