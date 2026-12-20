@@ -1,39 +1,108 @@
-# EXCHEQUER
+<div align="center">
 
-EXCHEQUER is a Windows-first quantitative research and market simulation project. Its current focus is an inspectable NSE history workflow: validate local market data, run baseline candle strategies, compare results, and preserve reports with their assumptions.
+# ⚡ EXCHEQUER
 
-The project helps answer a practical question: **does a strategy still look reasonable when the data, trading costs, execution assumptions, and evaluation period are visible?** A backtest is an experiment, not evidence of future profit.
+### A research terminal for testing trading ideas with clearer evidence.
 
-## Start on Windows
+**Inspect the data. Model the costs. Compare the results. Keep the assumptions.**
+
+[Get started](#get-started) · [How it works](#the-research-loop) · [Project overview](README_PROJECT.md) · [Technical guide](README_TECHNICAL.md)
+
+![Python](https://img.shields.io/badge/Python-3.10%2B-3776AB?logo=python&logoColor=white)
+![Rust](https://img.shields.io/badge/Rust-matching%20engine-000000?logo=rust&logoColor=white)
+![Platform](https://img.shields.io/badge/Platform-Windows-0078D4?logo=windows&logoColor=white)
+![License](https://img.shields.io/badge/License-MIT-2ea44f.svg)
+
+</div>
+
+---
+
+## Why EXCHEQUER?
+
+A backtest can look convincing while relying on incomplete data, ignoring trading costs, or being tuned to the same period used to judge it. EXCHEQUER brings data checks, historical strategy experiments, and run records into one local workflow so you can inspect what produced a result.
+
+> **The goal is better research decisions. A backtest is an experiment, not a promise of future returns.**
+
+## See the terminal
+
+The Windows text interface is the main way to explore local research runs and start the guided research workflow.
+
+![EXCHEQUER terminal dashboard](docs/images/exchequer-terminal.png)
+
+## What you can do
+
+| Research step | EXCHEQUER |
+| --- | --- |
+| Bring in history | Fetch up to three months of NSE daily history per request, or use local CSV and Parquet OHLCV files |
+| Check your inputs | Review missing NSE sessions, duplicate or invalid data, and unusual price or volume observations |
+| Test a baseline | Run moving-average crossover, mean-reversion, or time-series momentum on daily candles |
+| Compare results | Compare against buy-and-hold and optionally split the timeline into in-sample and out-of-sample periods |
+| Review assumptions | Record fees, slippage, data hashes, review notes, strategy settings, and run dates |
+| Keep a record | Save JSON and HTML reports and verify the local hash-linked experiment registry |
+
+Signals use completed candles and are filled at the next candle open. Findings that need review pause a run until you inspect them and supply the matching data and validation hashes with a note.
+
+## 🔁 The research loop
+
+~~~mermaid
+flowchart LR
+    A[Fetch or choose history] --> B[Validate sessions and values]
+    B --> C{Review findings?}
+    C -->|Yes| D[Inspect and record review]
+    C -->|No| E[Run or compare strategies]
+    D --> E
+    E --> F[Save reports and experiment record]
+    F --> G[Review assumptions and results]
+~~~
+
+## 🚀 Get started
+
+On Windows, from the project folder:
 
 ~~~powershell
 powershell -ExecutionPolicy Bypass -File .\setup.ps1
 ~~~
 
-Open a new PowerShell window, then run market from any directory. Use market --help for terminal controls and market research to open its local dataset workflow. The terminal reads saved research reports. It does not connect to a live exchange or send broker orders.
+Open a new PowerShell window and launch the terminal from any directory:
 
-## Research from the command line
+~~~powershell
+market
+~~~
+
+Use the interactive Research screen, or call the research CLI directly:
 
 ~~~powershell
 python .\hft-strategies\research_cli.py --help
 python .\hft-strategies\research_cli.py history RELIANCE --months 3 --out .\data\RELIANCE.csv
 python .\hft-strategies\research_cli.py validate .\data\RELIANCE.csv --symbol RELIANCE
+python .\hft-strategies\research_cli.py compare .\data\RELIANCE.csv --symbol RELIANCE --split-date 2026-10-01
 ~~~
 
-Review validation findings before running backtest or compare. Findings that require review need the matching data hash, validation hash, and a written review note. Reports and the local experiment registry are saved under research_runs/ by default.
+Review validation findings before running a strategy. If review is required, use the exact hashes printed by validate and provide an explanation with the approval note. Reports are written under research_runs/ by default.
 
-## Documentation
+## Built for research, with clear boundaries
 
-- [Project overview](README_PROJECT.md)
-- [Technical guide](README_TECHNICAL.md)
-- [Research CLI reference](hft-strategies/RESEARCH_CLI.md)
+- NSE MCP quotes are delayed and informational. They are separate from historical strategy inputs.
+- Daily history requests are limited to three months at a time.
+- Order-book replay requires an explicit local file. Synthetic or unverified data is labeled as exploratory.
+- The local terminal does not connect to an exchange or route broker orders.
+- The calendar and anomaly checks are review aids and need ongoing maintenance.
+- Strategy results do not establish an edge or guarantee future performance.
+
+## Explore the project
+
+- [What EXCHEQUER is trying to solve](README_PROJECT.md)
+- [Setup, architecture, commands, and assumptions](README_TECHNICAL.md)
+- [Full research CLI guide](hft-strategies/RESEARCH_CLI.md)
 - [Local NSE research note](docs/LOCAL_NSE_RESEARCH_PAPER.md)
+- [Development roadmap](WHATS_NEXT.md)
+- [Rust matching-engine verification](hft-matching-engine/tests/verification_suite.rs)
 - [Optional browser dashboard](hft-dashboard/README.md)
 
-## Project areas
+---
 
-hft-strategies/research_cli.py and research_platform/ contain the active local research workflow. hft-dashboard/ contains the Windows text terminal and an optional, separate browser dashboard. hft-matching-engine/ contains a Rust order-book simulator and its verification suite. hft-simulation/, hft-ml/, and hft-trend-intelligence/ contain separate experiments and are not all connected to the research workflow. Design notes describe proposals, not delivered or validated features.
+<div align="center">
 
-NSE MCP quotes are delayed and informational. Daily history is requested in windows of up to three months. Candle strategies use local historical OHLCV data. Order-book-shaped replay requires an explicit local file and can be synthetic or unverified. EXCHEQUER currently has no broker order routing or validated live strategy performance.
+**EXCHEQUER · Quantitative research and simulation**
 
-Repository: [VishwasBuildsStuff/quant-sim](https://github.com/VishwasBuildsStuff/quant-sim)
+</div>
