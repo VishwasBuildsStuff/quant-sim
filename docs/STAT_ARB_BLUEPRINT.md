@@ -1,3 +1,4 @@
+> **Status and scope:** This is a strategy design proposal, not a feature claim or validated result. Its US-equity, order-book, and latency assumptions do not describe the current EXCHEQUER NSE daily-candle workflow. The repository has an exploratory order-book replay path, but it requires explicit local input and does not establish live execution or profitability.
 # Statistical Arbitrage (Pairs/Basket Mean Reversion) — Production Blueprint
 **Author:** Senior Quant Developer, HFT Statistical Arbitrage  
 **Target:** US Equities, L3 tick-by-tick, ~150ms RTT, event-driven  

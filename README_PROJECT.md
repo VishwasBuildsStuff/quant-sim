@@ -1,42 +1,36 @@
-# EXCHEQUER: What We’re Building
+# EXCHEQUER: Project Overview
 
-EXCHEQUER is a local research workspace for people who want to test ideas about Indian stocks and understand exactly what went into each result.
+EXCHEQUER is a personal quantitative research workspace for testing trading ideas with visible data and assumptions. It is being developed on Windows, with an interactive PowerShell terminal as the main entry point.
 
-## The problem we’re trying to solve
+## The problem
 
-A backtest can look impressive for the wrong reasons. It may use a changed data file, leave out trading costs, or make decisions with information that would not have been available at the time. If the inputs and assumptions are not recorded, it is difficult for someone else—or your future self—to repeat the experiment and see how the result was produced.
+A strategy result can be misleading when input data has missing sessions or unusual values, trading costs are ignored, or the evaluation period is chosen after looking at results. If an experiment does not record its inputs and settings, it is hard to repeat or review.
 
-EXCHEQUER is being built to make that research process easier to inspect and repeat. It brings local market data, simple strategy experiments, realistic cost assumptions, and experiment records into one workflow.
+EXCHEQUER brings data checks, historical strategy simulations, comparisons, and saved experiment records into one local workflow. The purpose is to make research easier to inspect, not to recommend trades.
 
-## How it works today
+## What works in the current research workflow
 
-1. Start with a local CSV or Parquet file of historical prices, or request available NSE daily history.
-2. Check dates against the NSE calendar, flag unusual price or volume behavior, and keep a fingerprint of the original data. Flagged files pause for review before a backtest can proceed.
-3. Run a simple strategy against the history. Candle signals use completed candles and are filled at the following candle’s open, with fees and slippage recorded.
-4. Optionally adjust a separate copy of the prices for stock splits, bonus issues, and dividends while keeping the original file unchanged.
-5. Review a JSON record and an HTML report. The run’s settings, review findings, and data fingerprint are also saved in a local, hash-linked experiment registry.
+1. Fetch up to three months of NSE daily history per request or use a local CSV or Parquet OHLCV file.
+2. Validate columns, dates, duplicate rows, expected NSE sessions, price behavior, and volume. Findings can require a deliberate review before a run.
+3. Run moving-average crossover, mean-reversion, or time-series momentum candle baselines. Signals use completed candles and are filled at the next candle open. Fees and slippage are recorded.
+4. Compare strategies with buy-and-hold. A chronological split can produce separate in-sample and out-of-sample reports.
+5. Save JSON and HTML reports and append experiment manifests to a local hash-linked SQLite registry.
+6. Open the local text terminal with market, then use its Research screen to choose a dataset and inspect the workflow. The dashboard shows local reports and status.
 
-The goal is not to tell anyone which stock to buy. It is to help researchers ask clearer questions, compare experiments fairly, and notice when a result depends on a particular dataset or assumption.
+Corporate-action adjustment is available through an explicit CSV file for split, bonus, and dividend events. It adjusts a copy of the input in memory and records the inputs used.
 
-## What EXCHEQUER is not
+## What the wider repository contains
 
-- It does not send orders to a broker.
-- A successful backtest does not show that a strategy will make money later.
-- Delayed NSE quotes are informational and are separate from historical strategy inputs.
-- Synthetic order-book examples are not real market depth or evidence of executable returns.
-- The bundled NSE holiday calendar covers 2024–2026 and needs reviewed updates for later years. The anomaly detector is a first-pass review aid, not proof that data is clean.
+The Rust matching engine, stochastic market simulations, legacy ML tooling, trend-intelligence prototype, and optional browser dashboard are separate code areas. Some documents in those folders describe earlier experiments or proposed designs. Their presence does not mean they are integrated, production-ready, or independently validated.
 
-## Where the project is headed
+## Boundaries
 
-The build order favors trust in the results before adding more interface features:
+EXCHEQUER does not currently route orders to a broker or establish live profitability. NSE quotes are delayed and informational, not historical strategy inputs. Synthetic order-book data cannot demonstrate executable returns. Calendar coverage and anomaly checks have limits and require ongoing review.
 
-1. Verify the matching engine and core execution behavior.
-2. Record each experiment with its data hash and assumptions.
-3. Expand the calendar and validate data checks against more permitted datasets.
-4. Add chronological walk-forward evaluation, cost sensitivity, benchmarks, and statistical checks.
-5. Consider a richer terminal interface after the command-line research workflow is dependable.
+## Direction
 
-## Try it
+The project is prioritizing trustworthy, repeatable research: strengthen data and execution verification, improve chronological and cost-sensitivity evaluation, and make experiment records easier to review. Broader live data and broker integrations would require separate design, testing, and operational controls.
 
-On Windows, run `setup.ps1` once, reopen PowerShell, then type `market` from any folder to open the text-mode terminal. The technical guide has setup instructions and commands: [README_TECHNICAL.md](README_TECHNICAL.md).
+## Start
 
+Run powershell -ExecutionPolicy Bypass -File .\setup.ps1, open a new PowerShell window, and type market. See [README_TECHNICAL.md](README_TECHNICAL.md) for commands and dependencies.

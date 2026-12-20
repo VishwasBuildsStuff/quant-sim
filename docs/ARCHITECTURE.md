@@ -1,99 +1,41 @@
-# HFT Simulation Platform - System Architecture
+# EXCHEQUER Architecture
 
 ## Overview
-Institutional-grade High-Frequency Trading simulation platform with hybrid architecture:
-- **Core Engine**: Rust (memory-safe, zero-cost abstractions, nanosecond latency)
-- **Strategy/Analytics**: Python (flexibility, data science ecosystem)
-- **Communication**: ZeroMQ/Redis for inter-process messaging
 
-## Repository Structure
+The repository contains several research and simulation components. The currently connected user workflow is the local NSE research CLI and the Windows text terminal that invokes it. Other folders remain separate unless a direct integration is documented in their code.
 
-```
-quant_project/
-├── hft-matching-engine/        # Rust core matching engine
-│   ├── src/
-│   │   ├── order_book/         # Level 3 order book implementation
-│   │   ├── matching/           # Price-time priority matching
-│   │   ├── market_data/        # Market data feeds (ring buffers)
-│   │   ├── network/            # FIX protocol simulation
-│   │   └── latency/            # Network latency simulation
-│   └── Cargo.toml
-│
-├── hft-strategies/             # Python strategy layer
-│   ├── agents/                 # Trader agent implementations
-│   │   ├── retail/             # Behavioral finance models
-│   │   ├── semi_pro/           # Technical indicator strategies
-│   │   ├── institutional/      # TWAP, VWAP, IS algorithms
-│   │   └── hft/                # Market making, arbitrage
-│   ├── indicators/             # Technical analysis library
-│   └── risk/                   # Risk management
-│
-├── hft-analytics/              # Python analytics engine
-│   ├── metrics/                # Performance metrics
-│   ├── attribution/            # PnL attribution
-│   └── reporting/              # Simulation reports
-│
-├── hft-simulation/             # Simulation orchestrator
-│   ├── scenarios/              # Historical stress scenarios
-│   ├── market_regime/          # Market regime simulation
-│   └── macro/                  # Macro-economic events
-│
-├── hft-dashboard/              # Visualization interface
-│   ├── frontend/               # React dashboard
-│   └── backend/                # Python API server
-│
-└── docs/                       # Documentation
-```
+~~~text
+PowerShell command: market
+          |
+          v
+hft-dashboard/terminal_app.py and terminal_ui.py
+          | reads local report artifacts
+          | invokes research_cli.py for research actions
+          v
+hft-strategies/research_cli.py
+          |
+          +--> research_platform/core.py              candle loading, strategies, reports
+          +--> research_platform/validation.py        NSE sessions and anomaly findings
+          +--> research_platform/corporate_actions.py optional input adjustments
+          +--> research_platform/registry.py          local SQLite experiment chain
+          |
+          +--> research_runs/                         local JSON and HTML artifacts
+~~~
 
-## Core Components
+## Research data path
 
-### 1. Matching Engine (Rust)
-- **Order Book**: Skip list-based Level 3 order book
-- **Matching**: Price-time priority with hidden order support
-- **Latency**: Sub-microsecond order processing
-- **Throughput**: ≥100,000 orders/second
+A user fetches daily NSE history or supplies a local CSV/Parquet file. Validation fingerprints the source, checks the OHLCV structure and dates, compares sessions with the configured calendar, and reports robust price and volume anomalies. Runs that require review need approval tied to the current data and review-context hashes. The run records its parameters, costs, data information, and findings.
 
-### 2. Market Simulation (Python/Rust FFI)
-- **Price Formation**: GBM, Jump Diffusion, GARCH models
-- **Multi-Asset**: Equities, FX, Crypto, Commodities
-- **Liquidity**: Fragmented across simulated exchanges
-- **Regimes**: Bull, Bear, Sideways, High-Frequency Noise, Black Swan
+Candle signals are calculated from completed observations and filled at the next candle open. Reports include fees and slippage settings. A comparison may evaluate a chronological in-sample and out-of-sample split. Those checks help describe an experiment but do not establish a trading edge.
 
-### 3. Agent Framework (Python)
-- **Retail**: Prospect Theory, emotional bias, delayed data
-- **Semi-Pro**: Technical indicators, moderate risk
-- **Institutional**: Execution algorithms, market impact models
-- **HFT**: Market making, latency/stat-arb, co-location simulation
+## Other components
 
-### 4. Risk & Compliance (Python)
-- **Pre-Trade**: Position limits, capital checks, fat-finger prevention
-- **Post-Trade**: VaR, stress testing, PnL analysis
-- **Regulatory**: Spoofing/wash trading detection (SEC, MiFID II)
-- **Circuit Breakers**: Volatility halts, limit up/limit down
+- hft-matching-engine/ is a Rust order-book simulator with a focused verification suite.
+- hft-simulation/ contains stochastic processes and historical scenario examples.
+- hft-dashboard/dashboard_server.py is a separate optional browser dashboard.
+- hft-ml/ and hft-trend-intelligence/ contain independent experiments and should not be assumed to be part of the active research workflow.
+- docs/ includes research proposals. The OBI and statistical-arbitrage blueprints are designs, not deployed strategies.
 
-### 5. Analytics (Python)
-- **Metrics**: Sharpe, Sortino, Calmar, Max Drawdown, VaR
-- **Attribution**: PnL decomposition, execution slippage
-- **Backtesting**: Event-driven, walk-forward analysis
+## Boundaries
 
-### 6. Dashboard (React + Python)
-- **Real-Time**: Order book depth, equity curves, position tracking
-- **Historical**: Heatmaps, performance charts, regime analysis
-- **Monitoring**: System throughput, latency distribution
-
-## Communication Protocol
-- **Engine ↔ Agents**: ZeroMQ for low-latency messaging
-- **Market Data**: Ring buffers with lock-free publishing
-- **FIX Protocol**: Emulated for order entry/market data
-
-## Performance Targets
-- Order matching: <1μs latency
-- System throughput: ≥100,000 orders/sec
-- Market data updates: <100μs propagation
-- Simulation speed: ≥100x real-time
-
-## Data Structures
-- **Order Book**: Skip lists for O(log n) operations
-- **Market Data**: Ring buffers (zero-allocation)
-- **Priority Queues**: Binary heaps for order matching
-- **Time Series**: Columnar storage for analytics
+The CLI uses local historical files for candle runs. NSE MCP quotes are delayed and informational. Order-book replay requires explicit local data, which may be synthetic or unverified. No architecture described here establishes broker connectivity or live execution.

@@ -1,3 +1,4 @@
+> **Status and scope:** This is a strategy design proposal, not a feature claim or validated result. Its US-equity, order-book, and latency assumptions do not describe the current EXCHEQUER NSE daily-candle workflow. The repository has an exploratory order-book replay path, but it requires explicit local input and does not establish live execution or profitability.
 # Order Book Imbalance & Queue Dynamics Strategy — Production Blueprint
 **Author:** Senior HFT Quant / Systems Architect  
 **Target:** US Equities, L3 tick-by-tick, local infrastructure (~150ms RTT)  
